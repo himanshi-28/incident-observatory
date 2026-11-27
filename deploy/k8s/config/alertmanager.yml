@@ -1,0 +1,11 @@
+route:
+  receiver: investigator
+  group_by: [alertname, service_name]
+  group_wait: 5s
+  group_interval: 10s
+  repeat_interval: 5m
+receivers:
+  - name: investigator
+    webhook_configs:
+      - url: http://investigator:8083/api/v1/webhooks/alerts
+        send_resolved: true

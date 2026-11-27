@@ -1,0 +1,32 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: observatory
+resources:
+  - namespace.yaml
+  - apps.yaml
+  - storage.yaml
+  - telemetry.yaml
+  - rbac.yaml
+configMapGenerator:
+  - name: collector-config
+    files:
+      - collector.yaml=config/collector.yaml
+  - name: prometheus-config
+    files:
+      - prometheus.yml=config/prometheus.yml
+      - rules.yml=config/rules.yml
+  - name: alertmanager-config
+    files:
+      - alertmanager.yml=config/alertmanager.yml
+  - name: loki-config
+    files:
+      - loki.yaml=config/loki.yaml
+  - name: grafana-datasources
+    files:
+      - datasources.yaml=config/datasources.yaml
+  - name: grafana-providers
+    files:
+      - dashboards.yaml=config/dashboards.yaml
+  - name: grafana-dashboards
+    files:
+      - services.json=config/services.json

@@ -1,0 +1,20 @@
+{
+  "version": "4",
+  "status": "firing",
+  "alerts": [
+    {
+      "status": "resolved",
+      "fingerprint": "e21a02ff6fba1251",
+      "startsAt": "2026-08-15T15:03:00Z",
+      "endsAt": "2026-08-15T15:06:00Z",
+      "labels": {"alertname": "HighHttp5xx", "service_name": "payment-service", "severity": "critical"}
+    },
+    {
+      "status": "firing",
+      "fingerprint": "6d11a7ca00fc4540",
+      "startsAt": "2026-08-15T15:05:00Z",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "labels": {"alertname": "FrequentRestarts", "service_name": "demo-crash", "severity": "critical", "pod": "demo-crash-example"}
+    }
+  ]
+}

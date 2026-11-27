@@ -1,0 +1,229 @@
+{
+  "uid": "observatory-services",
+  "title": "Service observability",
+  "schemaVersion": 41,
+  "refresh": "10s",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Request throughput",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "observatory-prom"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "demo:http_requests_per_second",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "observatory-prom"
+          }
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "HTTP 5xx ratio",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "observatory-prom"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "demo:http_5xx_ratio",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "observatory-prom"
+          }
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "HTTP p95 latency",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "observatory-prom"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "demo:http_p95_seconds",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "observatory-prom"
+          }
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "CPU as fraction of limit",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "observatory-prom"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "demo:container_cpu_limit_ratio",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "observatory-prom"
+          }
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Memory as fraction of limit",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "observatory-prom"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "demo:container_memory_limit_ratio",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "observatory-prom"
+          }
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Container restarts over five minutes",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "observatory-prom"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "demo:container_restarts_5m",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "observatory-prom"
+          }
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Application logs",
+      "type": "logs",
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 24,
+        "h": 8
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "observatory-loki"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": null
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{service_name=~\"order-service|payment-service\"}",
+          "datasource": {
+            "type": "loki",
+            "uid": "observatory-loki"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+rule_files: [rules.yml]
+evaluation_interval: 5s
+tests:
+  - interval: 5s
+    input_series:
+      - series: 'http_server_request_duration_seconds_count{service_name="payment-service",http_route="/api/v1/payments",http_response_status_code="500"}'
+        values: '0+4x44'
+      - series: 'http_server_request_duration_seconds_count{service_name="payment-service",http_route="/api/v1/payments",http_response_status_code="200"}'
+        values: '0+4x44'
+      - series: 'http_server_request_duration_seconds_bucket{service_name="payment-service",http_route="/api/v1/payments",le="0.5"}'
+        values: '0+0x44'
+      - series: 'http_server_request_duration_seconds_bucket{service_name="payment-service",http_route="/api/v1/payments",le="1.0"}'
+        values: '0+8x44'
+      - series: 'http_server_request_duration_seconds_bucket{service_name="payment-service",http_route="/api/v1/payments",le="+Inf"}'
+        values: '0+8x44'
+      - series: 'container_cpu_usage_seconds_total{namespace="observatory",pod="payment-pod",container="payment-service"}'
+        values: '0+4.5x60'
+      - series: 'kube_pod_container_resource_limits{namespace="observatory",pod="payment-pod",container="payment-service",resource="cpu"}'
+        values: '1+0x44'
+      - series: 'container_memory_working_set_bytes{namespace="observatory",pod="payment-pod",container="payment-service"}'
+        values: '90+0x44'
+      - series: 'kube_pod_container_resource_limits{namespace="observatory",pod="payment-pod",container="payment-service",resource="memory"}'
+        values: '100+0x44'
+      - series: 'kube_pod_container_status_restarts_total{namespace="observatory",pod="crash-1",container="demo-crash"}'
+        values: '0+0x4 1+0x4 2+0x34'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: HighHttp5xx
+        exp_alerts:
+          - exp_labels: {service_name: payment-service, severity: critical}
+            exp_annotations: {summary: "HTTP 5xx ratio over 10%"}
+      - eval_time: 3m
+        alertname: HighHttpLatency
+        exp_alerts:
+          - exp_labels: {service_name: payment-service, severity: warning}
+            exp_annotations: {summary: "HTTP p95 latency over 750 ms"}
+      - eval_time: 4m
+        alertname: HighCpu
+        exp_alerts:
+          - exp_labels: {service_name: payment-service, severity: warning, namespace: observatory, pod: payment-pod, container: payment-service}
+            exp_annotations: {summary: "Container CPU above 80 percent of its limit"}
+      - eval_time: 3m
+        alertname: HighMemory
+        exp_alerts:
+          - exp_labels: {service_name: payment-service, severity: warning, namespace: observatory, pod: payment-pod, container: payment-service}
+            exp_annotations: {summary: "Container working set above 85 percent of its limit"}
+      - eval_time: 3m
+        alertname: FrequentRestarts
+        exp_alerts:
+          - exp_labels: {service_name: demo-crash, severity: critical, namespace: observatory, pod: crash-1, container: demo-crash}
+            exp_annotations: {summary: "At least two container restarts in five minutes"}
+  - interval: 5s
+    input_series:
+      - series: 'kube_pod_container_status_restarts_total{namespace="observatory",pod="crash-1",container="demo-crash"}'
+        values: '0+0x4 1+0x4 2+0x4 stale _x30'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: FrequentRestarts
+        exp_alerts:
+          - exp_labels: {service_name: demo-crash, severity: critical, namespace: observatory, pod: crash-1, container: demo-crash}
+            exp_annotations: {summary: "At least two container restarts in five minutes"}
+      - eval_time: 2m
+        alertname: FrequentRestarts
+        exp_alerts: []
+  - interval: 5s
+    input_series:
+      - series: 'http_server_request_duration_seconds_count{service_name="payment-service",http_route="/api/v1/payments",http_response_status_code="500"}'
+        values: '0+4x19 76+0x40'
+      - series: 'http_server_request_duration_seconds_count{service_name="payment-service",http_route="/api/v1/payments",http_response_status_code="200"}'
+        values: '0+4x60'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: HighHttp5xx
+        exp_alerts:
+          - exp_labels: {service_name: payment-service, severity: critical}
+            exp_annotations: {summary: "HTTP 5xx ratio over 10%"}
+      - eval_time: 4m
+        alertname: HighHttp5xx
+        exp_alerts: []

@@ -1,0 +1,21 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: demo-crash
+  namespace: observatory
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: demo-crash}
+  template:
+    metadata:
+      labels: {app: demo-crash}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: demo-crash
+          image: busybox:1.37.0
+          command: ["/bin/sh", "-c", "sleep 12; echo 'Demo process exiting with code 42'; exit 42"]
+          resources:
+            requests: {cpu: 5m, memory: 8Mi}
+            limits: {cpu: 100m, memory: 32Mi}

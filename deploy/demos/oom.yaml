@@ -1,0 +1,33 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: demo-oom
+  namespace: observatory
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: demo-oom}
+  template:
+    metadata:
+      labels: {app: demo-oom}
+    spec:
+      automountServiceAccountToken: false
+      volumes:
+        - name: ram
+          emptyDir: {medium: Memory, sizeLimit: 96Mi}
+      containers:
+        - name: demo-oom
+          image: busybox:1.37.0
+          command:
+            - /bin/sh
+            - -ec
+            - |
+              rm -f /ram/demo
+              dd if=/dev/zero of=/ram/demo bs=1M count=56
+              sleep 85
+              exec dd if=/dev/zero of=/ram/demo bs=1M count=24 oflag=append conv=notrunc
+          volumeMounts:
+            - {name: ram, mountPath: /ram}
+          resources:
+            requests: {cpu: 5m, memory: 16Mi}
+            limits: {cpu: 100m, memory: 64Mi}

@@ -1,0 +1,46 @@
+[
+  {
+    "status": "RESOLVED",
+    "alertName": "HighHttp5xx",
+    "serviceName": "payment-service",
+    "modelName": "mock-v1",
+    "capturedAt": "2026-11-27T06:11:51.119398+00:00",
+    "analysis": {
+      "summary": "HighHttp5xx for payment-service",
+      "probableRootCause": "The Payment Service reported an internal processing failure.",
+      "suggestedRemediation": [
+        "Compare the cited evidence with the alert window and confirm the cause before acting."
+      ],
+      "alternativeExplanations": []
+    },
+    "citedEvidence": [
+      {
+        "id": "E2",
+        "kind": "ERROR",
+        "text": "Demo payment processor returned an internal failure"
+      }
+    ]
+  },
+  {
+    "status": "RESOLVED",
+    "alertName": "FrequentRestarts",
+    "serviceName": "demo-crash",
+    "modelName": "mock-v1",
+    "capturedAt": "2026-11-27T06:11:51.130177+00:00",
+    "analysis": {
+      "summary": "FrequentRestarts for demo-crash",
+      "probableRootCause": "A repeatedly failing container process may be causing restart backoff.",
+      "suggestedRemediation": [
+        "Compare the cited evidence with the alert window and confirm the cause before acting."
+      ],
+      "alternativeExplanations": []
+    },
+    "citedEvidence": [
+      {
+        "id": "E3",
+        "kind": "EVENT",
+        "text": "BackOff: Back-off restarting failed container demo-crash in pod demo-crash-8c7898d8d-6njtb_observatory(7c61d5d3-6fc1-41d8-8469-2ef4c86b74ed)"
+      }
+    ]
+  }
+]

@@ -1,0 +1,49 @@
+groups:
+  - name: observatory
+    rules:
+      - record: demo:http_requests_2m
+        expr: sum by (service_name) (increase(http_server_request_duration_seconds_count{http_route=~"/api/v1/(orders|payments).*"}[2m]))
+      - record: demo:http_requests_per_second
+        expr: sum by (service_name) (rate(http_server_request_duration_seconds_count{http_route=~"/api/v1/(orders|payments).*"}[2m]))
+      - record: demo:http_5xx_ratio
+        expr: |
+          (sum by (service_name) (rate(http_server_request_duration_seconds_count{http_route=~"/api/v1/(orders|payments).*",http_response_status_code=~"5.."}[2m]))
+           or on (service_name) (demo:http_requests_per_second * 0))
+          / demo:http_requests_per_second
+      - record: demo:http_p95_seconds
+        expr: histogram_quantile(0.95, sum by (service_name, le) (rate(http_server_request_duration_seconds_bucket{http_route=~"/api/v1/(orders|payments).*"}[2m])))
+      - record: demo:container_cpu_limit_ratio
+        expr: |
+          label_replace(sum by (namespace, pod, container) (rate(container_cpu_usage_seconds_total{namespace="observatory",container=~"order-service|payment-service|demo-oom|demo-crash"}[2m])) / on (namespace, pod, container) (kube_pod_container_resource_limits{namespace="observatory",container=~"order-service|payment-service|demo-oom|demo-crash",resource="cpu"} > 0), "service_name", "$1", "container", "(.+)")
+      - record: demo:container_memory_limit_ratio
+        expr: |
+          label_replace(sum by (namespace, pod, container) (container_memory_working_set_bytes{namespace="observatory",container=~"order-service|payment-service|demo-oom|demo-crash"}) / on (namespace, pod, container) (kube_pod_container_resource_limits{namespace="observatory",container=~"order-service|payment-service|demo-oom|demo-crash",resource="memory"} > 0), "service_name", "$1", "container", "(.+)")
+      - record: demo:container_restarts_5m
+        expr: label_replace(increase(kube_pod_container_status_restarts_total{namespace="observatory",container=~"order-service|payment-service|demo-oom|demo-crash"}[5m]), "service_name", "$1", "container", "(.+)")
+      - alert: HighHttp5xx
+        expr: (demo:http_5xx_ratio > 0.10) and on (service_name) (demo:http_requests_2m >= 20)
+        for: 30s
+        labels: {severity: critical}
+        annotations: {summary: "HTTP 5xx ratio over 10%"}
+      - alert: HighHttpLatency
+        expr: (demo:http_p95_seconds > 0.75) and on (service_name) (demo:http_requests_2m >= 20)
+        for: 30s
+        labels: {severity: warning}
+        annotations: {summary: "HTTP p95 latency over 750 ms"}
+      - alert: HighCpu
+        expr: demo:container_cpu_limit_ratio > 0.80
+        for: 2m
+        labels: {severity: warning}
+        annotations: {summary: "Container CPU above 80 percent of its limit"}
+      - alert: HighMemory
+        expr: demo:container_memory_limit_ratio > 0.85
+        for: 1m
+        labels: {severity: warning}
+        annotations: {summary: "Container working set above 85 percent of its limit"}
+      - alert: FrequentRestarts
+        expr: |
+          (demo:container_restarts_5m >= 2)
+          and on (namespace, pod, container, uid) kube_pod_container_status_restarts_total{namespace="observatory",container=~"order-service|payment-service|demo-oom|demo-crash"}
+        for: 0s
+        labels: {severity: critical}
+        annotations: {summary: "At least two container restarts in five minutes"}
