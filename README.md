@@ -1,5 +1,7 @@
 # Incident Observatory
 
+[![CI](https://github.com/himanshi-28/incident-observatory/actions/workflows/ci.yml/badge.svg)](https://github.com/himanshi-28/incident-observatory/actions/workflows/ci.yml)
+
 A Java backend portfolio project that turns a Prometheus alert into an investigation with evidence you can check. Run the complete stack on local Kubernetes. Share a read-only Render preview of the reports captured from the demo.
 
 Alert ingestion persists episodes and queues their first investigation. The worker validates report citations against the evidence sent to the analysis provider before saving a report.
@@ -107,6 +109,20 @@ After the Payment 500 and crash demos both have resolved episodes with completed
 Review `.local/incidents-review.json`, then copy approved content to `investigator/src/main/resources/portfolio/incidents.json`. The script publishes selected fields only. The page draws from that file and labels the provider and capture date.
 
 Connect the GitHub repository to a free Render Docker web service. Use the root `Dockerfile`, set `SPRING_PROFILES_ACTIVE=portfolio`, use `/actuator/health` as the health check, and turn off auto-deploy. `render.yaml` contains these settings. Deploy only the approved revision. Verify `/` and `/incidents.json` after an idle cold start. The hosted profile has no writable routes for the investigator or demo controls.
+
+## What production would add
+
+This project keeps the core and leaves out the surrounding platform. A production deployment would add:
+
+- **Live reads.** The UI would read the PostgreSQL-backed API with filters, not an exported snapshot.
+- **Real alert sources.** The investigator would receive from the organisation's Alertmanager or an on-call tool, and post each report into the alert, a chat thread or a ticket.
+- **Authentication and audit.** SSO, role-based access and a record of who viewed which report.
+- **Stronger data handling.** Broader secret and PII scrubbing, retention limits and a provider agreement that fits the data, because logs leak secrets.
+- **Provider guardrails.** Budget caps, rate limits and an evidence-only fallback when the model is unavailable.
+- **Measured accuracy.** An evaluation set of past incidents with known causes, plus reviewer feedback on each report.
+- **Operational hardening.** Several replicas leasing from the existing durable queue, alerts on the investigator itself and managed, highly available telemetry storage.
+
+The durable queue, citation validation and separate incident and investigation states are already designed for this path.
 
 ## Verification and troubleshooting
 

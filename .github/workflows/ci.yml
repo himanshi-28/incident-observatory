@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      - name: Build and test
+        run: ./mvnw -B verify
+
+  alert-rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test Prometheus alert rules
+        run: >
+          docker run --rm -v "$PWD/deploy/k8s/config:/conf:ro" -w /conf
+          --entrypoint /bin/promtool prom/prometheus:v3.11.0
+          test rules rules.test.yml
