@@ -4,26 +4,55 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <meta name="description" content="Captured incident investigations from a Kubernetes observability portfolio project.">
+  <meta name="description" content="A Java backend that turns a Prometheus alert into an investigation report whose claims are validated against real logs and Kubernetes events.">
   <title>Incident Observatory</title>
   <link rel="stylesheet" href="/preview.css">
   <script src="/preview.js" defer></script>
 </head>
 <body>
   <main>
-    <header>
-      <p class="eyebrow">Kubernetes portfolio project</p>
-      <h1>Incident Observatory</h1>
-      <p>Captured failure demos from Minikube. Explore the evidence and the investigation behind each incident.</p>
+    <header class="hero">
+      <p class="eyebrow">Java 21 · Spring Boot · Kubernetes · PostgreSQL</p>
+      <h1>From alert to evidence-backed report.</h1>
+      <p class="lead">When Prometheus fires an alert, Incident Observatory gathers logs, metrics and Kubernetes events from the incident window and asks an analysis model for a report. Every claim must cite evidence that was actually sent. Reports with invented citations are rejected.</p>
+      <p class="links"><a href="#reports">See captured reports</a><a href="/incidents.json">JSON feed</a></p>
     </header>
-    <section aria-labelledby="reports-title">
+
+    <section aria-labelledby="flow-title">
+      <h2 id="flow-title">How an alert becomes a report</h2>
+      <ol class="flow">
+        <li><strong>Alert</strong><span>Alertmanager posts firing and resolved webhooks.</span></li>
+        <li><strong>Persist and queue</strong><span>The episode and its first job commit in one database transaction.</span></li>
+        <li><strong>Gather evidence</strong><span>A worker queries Prometheus, Loki and Kubernetes, then redacts and deduplicates.</span></li>
+        <li><strong>Analyse</strong><span>A model returns a hypothesis with evidence IDs.</span></li>
+        <li><strong>Validate</strong><span>Citations are checked against the evidence set before saving.</span></li>
+      </ol>
+    </section>
+
+    <section aria-labelledby="reports-title" id="reports-section">
       <div class="heading">
-        <h2 id="reports-title">Incident reports</h2>
+        <h2 id="reports-title">Captured incident reports</h2>
         <a href="/incidents.json">JSON feed</a>
       </div>
+      <p class="note">Real alerts from a local Minikube demo, exported read-only. A report states a hypothesis, not a confirmed cause.</p>
       <p id="notice" role="status">Loading reports…</p>
       <div id="reports"></div>
     </section>
+
+    <section aria-labelledby="design-title">
+      <h2 id="design-title">Design choices</h2>
+      <ul class="choices">
+        <li><strong>Acknowledging an alert never waits on a model.</strong> The investigation is a durable job in PostgreSQL, leased by a worker.</li>
+        <li><strong>Duplicate webhooks are harmless.</strong> A fingerprint and start time identify an episode, so repeated deliveries cannot insert it twice.</li>
+        <li><strong>Incident and investigation states are separate.</strong> An incident can be resolved while its report is still queued, or insufficient evidence.</li>
+        <li><strong>Evidence gaps are shown.</strong> The report can say it does not know.</li>
+        <li><strong>Five failure scenarios</strong> have Prometheus rule tests: 5xx ratio, latency, downstream failure, memory limit and crash loops.</li>
+      </ul>
+    </section>
+
+    <footer>
+      <p>This hosted page is read-only. It has no database and no webhook or demo controls. The full stack runs on local Kubernetes.</p>
+    </footer>
   </main>
 </body>
 </html>
