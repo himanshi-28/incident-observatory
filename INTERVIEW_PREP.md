@@ -36,4 +36,15 @@ Replace “I built” with your actual contribution where detail matters. Be rea
 | How do you handle hallucinations and outages? | The API checks field shapes and scope, verifies cited IDs, and labels causes as hypotheses. Insufficient evidence is a valid outcome. Timeouts and rate limits have bounded retries; failed runs leave history intact. |
 | What changes at higher scale? | Measure alert volume, queue lag, model quota and telemetry query cost first. Scale readers and workers with coordinated database leases before adding a broker. Move storage beyond a single node when retention or availability requires it. |
 
+## Improvements and measurements
+
+| Interview question | Project-specific answer |
+| --- | --- |
+| How fast is it? | Median 7.3 s from Prometheus firing to a saved report over 11 demo alerts, max 11.2 s. About 5 s is Alertmanager's `group_wait`, and up to 3 s is the worker's poll interval. Only an incident's first investigation counts, because manual re-runs would skew the number. |
+| What happens if one alert in a batch is bad? | It is skipped and counted, and the rest are stored. Alertmanager does not retry a 4xx, so the original whole-batch 400 silently lost valid alerts. A batch with nothing usable still returns 400. |
+| How do you know the AI is any good? | A labelled set of twelve incidents marks which evidence explains each alert. A provider scores "correct" when it cites a cause item, and "invalid" when it cites anything that was not supplied. The keyword mock scores 8 of 12, which is the baseline a model has to beat. Cases include a prompt injection in a log line. |
+| Who watches the investigator? | It exports queue depth, outcomes and timings to Prometheus. `InvestigatorDown`, `InvestigationBacklog` and `InvestigationFailures` route to an operator receiver, not the webhook, so a broken investigator cannot investigate itself in a loop. Counters start at zero so `increase()` sees the first failure. |
+| How do several workers share the queue? | `FOR UPDATE SKIP LOCKED` gives each worker a different job. A test runs four concurrent claims against four jobs and checks that they are all distinct. |
+| Why did the OOM alert say "insufficient evidence"? | `HighMemory` fires about 85 s before the kill. At that moment the evidence is only "memory near limit", and the honest answer is that the cause is unknown. A manual re-run after the kill cites the restart evidence. |
+
 Practice by triggering Payment 500s and a pod crash. For each, pick one chart or Kubernetes event, explain the alert threshold, then check whether the report's cited evidence really supports its hypothesis.

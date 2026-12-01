@@ -15,7 +15,7 @@
       <p class="eyebrow">Java 21 · Spring Boot · Kubernetes · PostgreSQL</p>
       <h1>From alert to evidence-backed report.</h1>
       <p class="lead">When Prometheus fires an alert, Incident Observatory gathers logs, metrics and Kubernetes events from the incident window and asks an analysis model for a report. Every claim must cite evidence that was actually sent. Reports with invented citations are rejected.</p>
-      <p class="links"><a href="#reports">See captured reports</a><a href="/incidents.json">JSON feed</a></p>
+      <p class="links"><a href="#reports">See captured reports</a><a href="https://github.com/himanshi-28/incident-observatory">Source on GitHub</a><a href="/incidents.json">JSON feed</a></p>
     </header>
 
     <section aria-labelledby="flow-title">
@@ -27,6 +27,16 @@
         <li><strong>Analyse</strong><span>A model returns a hypothesis with evidence IDs.</span></li>
         <li><strong>Validate</strong><span>Citations are checked against the evidence set before saving.</span></li>
       </ol>
+    </section>
+
+    <section aria-labelledby="measured-title">
+      <h2 id="measured-title">Measured on local Kubernetes</h2>
+      <ul class="choices">
+        <li><strong>Median 7.3 s from alert to saved report</strong> (maximum 11.2 s) across 11 alerts in two runs of all five failure scenarios, including Alertmanager's 5 s grouping delay.</li>
+        <li><strong>10 of 11 reports cited a cause and every citation passed validation.</strong> The memory alert fires before the OOM kill, and that report correctly says the evidence is insufficient.</li>
+        <li><strong>Labelled evaluation set:</strong> twelve incidents, including a prompt injection inside a log line and credentials inside an error. The keyword baseline scores 8 of 12 with no invalid reports.</li>
+        <li><strong>The investigator monitors itself:</strong> Prometheus metrics for queue depth, outcomes and alert-to-report time, with tested alerts that never loop back into the investigator.</li>
+      </ul>
     </section>
 
     <section aria-labelledby="reports-title" id="reports-section">

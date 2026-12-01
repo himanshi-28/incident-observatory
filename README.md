@@ -6,6 +6,28 @@ A Java backend portfolio project that turns a Prometheus alert into an investiga
 
 Alert ingestion persists episodes and queues their first investigation. The worker validates report citations against the evidence sent to the analysis provider before saving a report.
 
+![Payment 500 demo: traffic, Prometheus alert, incident and the saved report with its cited log line](docs/images/alert-to-report.gif)
+
+*A real Payment 500 run, replayed from Prometheus history and the incident API: the alert fires at 0:45 and the report is saved 5.4 s later.*
+
+## Measured results
+
+Two rounds of the five demo scenarios on local Minikube (2026-12-01, `mock-v1` provider) produced 11 alerts and 11 reports. Alert-to-report time runs from the moment Prometheus fires the alert to the saved report, and includes Alertmanager's 5 s `group_wait`.
+
+| Scenario | Alerts | Alert to report | What the report cited |
+| --- | --- | --- | --- |
+| `payment-500` | `HighHttp5xx` ×3 | 5.4 s, 5.8 s, 8.0 s | The Payment error log line |
+| `payment-delay` | `HighHttpLatency` ×2 | 5.7 s, 7.6 s | The Payment delay warning |
+| `order-downstream` | `HighHttp5xx` on Order and on Payment | 8.0 s, 6.9 s | Order's "Payment returned HTTP 500" and Payment's error |
+| `crash` | `FrequentRestarts` ×2 | 8.6 s, 11.2 s | The Kubernetes BackOff event |
+| `oom` | `HighMemory`, `FrequentRestarts` | 7.3 s, 6.5 s | Insufficient evidence, then the BackOff event |
+
+- **Median 7.3 s, maximum 11.2 s** from alert to saved report. Median time from queued job to saved report: 2 s.
+- **10 of 11 reports cited a cause, and every citation passed validation.** `HighMemory` fires about 85 s before the OOM kill, so at that moment the only evidence is "memory near limit" and the report correctly says the evidence is insufficient. A manual re-run (`POST /api/v1/incidents/{id}/investigate`) after the kill cites the restart evidence.
+- Reproduce the table with `./scripts/report-timings.py --since <ISO time>` while the investigator port forward is open.
+
+![Grafana dashboard after the demo runs](docs/images/grafana-dashboard.png)
+
 ## Architecture
 
 ```mermaid
@@ -89,7 +111,7 @@ For the two portfolio demos, use the incident API to find the `HighHttp5xx` epis
 
 | Method and route | Result |
 | --- | --- |
-| `POST /api/v1/webhooks/alerts` | Accept and persist an Alertmanager batch. Returns 202 for accepted events. |
+| `POST /api/v1/webhooks/alerts` | Accept and persist an Alertmanager batch. Returns 202 with `accepted` and `skipped` counts. Alerts with unsupported labels are skipped and counted, so they never drop the valid alerts in the same batch. Returns 400 only when no alert in the batch is supported. |
 | `GET /api/v1/incidents?status=OPEN&severity=CRITICAL&page=0&size=20` | Newest-first incident history. Filters are optional. |
 | `GET /api/v1/incidents/{id}` | One incident, including the firing and resolution timestamps. |
 | `GET /api/v1/incidents/{id}/investigations` | Paginated history of investigation attempts. |
@@ -97,6 +119,36 @@ For the two portfolio demos, use the incident API to find the `HighHttp5xx` epis
 | `GET /api/v1/incidents/summary` | Counts by incident status and severity. |
 
 An investigation can be queued, processing, completed, insufficient, or failed. For example, a completed Payment report can cite the timestamped Payment error as evidence and suggest checking the corresponding request and downstream dependency before retrying. The report's probable cause is a hypothesis.
+
+## Investigator self-monitoring
+
+The investigator serves `/actuator/prometheus` (not on the hosted profile) and Prometheus scrapes it as the `investigator` job. The Grafana dashboard has panels for alert-to-report time, queue depth and outcomes.
+
+| Metric | Meaning |
+| --- | --- |
+| `investigator_alerts_total{outcome}` | Webhook alerts accepted or skipped. |
+| `investigator_investigations_total{status,provider}` | Investigations that reached a final state. |
+| `investigator_investigation_duration_seconds` | Time from claiming a job to saving its result (histogram). |
+| `investigator_alert_to_report_seconds` | Time from the alert's `startsAt` to a saved report (histogram). |
+| `investigator_queue_depth{state}` | Queued and processing jobs. |
+| `investigator_lease_lost_total` | Results discarded because the worker's lease expired. |
+
+Three tested rules watch the investigator itself: `InvestigatorDown`, `InvestigationBacklog` and `InvestigationFailures`. They carry `component="investigator"`, and Alertmanager routes them to an `operator` receiver instead of the webhook, so the investigator never investigates its own failures.
+
+## Provider evaluation
+
+`investigator/src/test/resources/eval/cases.json` holds twelve labelled incidents. Each one marks the evidence that explains the alert, or expects "insufficient evidence". The set includes a prompt injection inside a log line, credentials inside an error, a downstream timeout and two alerts with nothing to explain them. A report is **correct** when it cites at least one cause item (or correctly says it cannot tell). It is **invalid** when it cites evidence or services that were not supplied, which the worker refuses to save.
+
+`ProviderEvaluationTest` scores the keyword-based mock in every build, as a regression guard, and writes `investigator/target/eval/<model>.md`. To score Gemini, which calls a paid API:
+
+```sh
+EVAL_PROVIDER=gemini GEMINI_API_KEY=... ./mvnw -pl investigator test -Dtest=ProviderEvaluationTest
+```
+
+| Provider | Correct | Invalid reports | Notes |
+| --- | --- | --- | --- |
+| `mock-v1` (keyword rules) | 8 of 12 | 0 | Misses the prompt-injection, downstream-timeout, credential and null-pointer cases, which need a real model. |
+| Gemini | not yet run | | Run the command above with a key to fill this row. |
 
 ## Read-only Render preview
 
@@ -119,15 +171,15 @@ This project keeps the core and leaves out the surrounding platform. A productio
 - **Authentication and audit.** SSO, role-based access and a record of who viewed which report.
 - **Stronger data handling.** Broader secret and PII scrubbing, retention limits and a provider agreement that fits the data, because logs leak secrets.
 - **Provider guardrails.** Budget caps, rate limits and an evidence-only fallback when the model is unavailable.
-- **Measured accuracy.** An evaluation set of past incidents with known causes, plus reviewer feedback on each report.
+- **Measured accuracy at scale.** A larger evaluation set built from real past incidents, plus reviewer feedback on each report.
 - **Operational hardening.** Several replicas leasing from the existing durable queue, alerts on the investigator itself and managed, highly available telemetry storage.
 
 The durable queue, citation validation and separate incident and investigation states are already designed for this path.
 
 ## Verification and troubleshooting
 
-- `./mvnw verify` runs the tests. PostgreSQL integration tests use a disposable container when Docker is accessible.
-- `docker run --rm -v "$PWD/deploy/k8s/config:/conf:ro" -w /conf --entrypoint /bin/promtool prom/prometheus:v3.11.0 test rules rules.test.yml` checks the five alert rules.
+- `./mvnw verify` runs 38 tests across the three services (one, the Gemini evaluation, is skipped unless enabled). PostgreSQL integration tests use a disposable container when Docker is accessible.
+- `docker run --rm -v "$PWD/deploy/k8s/config:/conf:ro" -w /conf --entrypoint /bin/promtool prom/prometheus:v3.11.0 test rules rules.test.yml` checks the five demo alert rules and the three investigator rules.
 - `kubectl --context incident-observatory -n observatory get pods` shows rollout and readiness state. For missing metrics, inspect Prometheus targets and query `demo:http_requests_2m` after warmup. For missing logs, check Collector and Loki readiness and look for `{service_name="payment-service"}`.
 - If local Docker runs low on memory, stop other local containers or raise Docker's memory setting before restarting the dedicated profile.
 

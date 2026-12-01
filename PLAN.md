@@ -23,11 +23,18 @@ The read-only portfolio image served both reviewed reports from `/incidents.json
 - Redesigned the preview page around the pitch, pipeline and up-front cited evidence. It labels `mock-v1` wording as template text. Checked on desktop and phone width, and `PortfolioPreviewTest` passes. Redeployed manually on Render from `46bdda3` (2026-12-01). The first deploy served a stale build, so it needed **Clear build cache & deploy**. The live page shows the new design. `/`, `/incidents.json`, `/actuator/health` and the assets return 200, and `/api/incidents` and `/webhook` return 404.
 - Local `./mvnw verify` passes 16 tests, but the 4 PostgreSQL integration tests were skipped because Docker was off. `promtool` was not run in that session.
 
+## Progress on 2026-12-01 (portfolio improvements)
+
+- The webhook skips unsupported alerts instead of rejecting the batch (Alertmanager does not retry a 4xx, so valid alerts were lost).
+- The analysis provider is a Spring bean. New tests cover the worker, concurrent claims, and the Order and Payment services: 38 tests in total.
+- The investigator publishes Prometheus metrics, Prometheus scrapes it, Grafana has three investigator panels, and three tested rules alert on the investigator through an `operator` route.
+- A labelled evaluation set scores providers. The mock scores 8 of 12 with 0 invalid reports.
+- All five demos ran twice on Minikube: median 7.3 s from alert to report, maximum 11.2 s, 10 of 11 reports with a validated citation. The README has a GIF replayed from real history and a Grafana screenshot.
+
 ## Remaining work
 
 1. Check a Render cold start after at least 15 minutes idle.
-2. Start Docker and Minikube, then run the demos not yet recorded: `payment-delay`, `order-downstream` and `oom`.
-3. Capture proof: a Grafana screenshot of a firing alert, a short GIF from trigger to report, and a measured alert-to-report time for the README.
-4. Make the GitHub repository public, or otherwise provide a visitor-accessible link, then link it from the preview page and README.
-5. Last: add `gemini-key` to the local `observatory-secrets` Secret, set `AI_PROVIDER=gemini`, re-run the Payment 500 and crash demos, export and review the new reports, update `incidents.json`, then redeploy. The key is added by the user and never shared in chat.
-6. Update the README verification notes and the resume bullet once items 2 to 5 are done.
+2. Redeploy the Render preview manually so it shows the "Measured" section and the GitHub link.
+3. Run the Gemini evaluation (`EVAL_PROVIDER=gemini`) and add its row to the README table.
+4. Last: add `gemini-key` to the local `observatory-secrets` Secret, set `AI_PROVIDER=gemini`, re-run the Payment 500 and crash demos, export and review the new reports, update `incidents.json`, then redeploy. The key is added by the user and never shared in chat.
+5. Update the README numbers and the resume bullets with the Gemini results.
