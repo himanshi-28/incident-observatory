@@ -47,3 +47,20 @@ groups:
         for: 0s
         labels: {severity: critical}
         annotations: {summary: "At least two container restarts in five minutes"}
+  - name: investigator
+    rules:
+      - alert: InvestigatorDown
+        expr: up{job="investigator"} == 0
+        for: 1m
+        labels: {severity: critical, component: investigator}
+        annotations: {summary: "Prometheus cannot scrape the investigator"}
+      - alert: InvestigationBacklog
+        expr: investigator_queue_depth{state="queued"} > 5
+        for: 2m
+        labels: {severity: warning, component: investigator}
+        annotations: {summary: "More than five investigations waiting for a worker"}
+      - alert: InvestigationFailures
+        expr: sum(increase(investigator_investigations_total{status="FAILED"}[10m])) >= 3
+        for: 0s
+        labels: {severity: warning, component: investigator}
+        annotations: {summary: "Three or more investigations failed in ten minutes"}

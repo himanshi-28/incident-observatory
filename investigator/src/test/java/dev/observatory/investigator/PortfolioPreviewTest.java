@@ -27,6 +27,7 @@ class PortfolioPreviewTest {
             assertThat(feed.body().trim()).startsWith("[");
             assertThat(get(client, "/api/v1/incidents").statusCode()).isEqualTo(404);
             assertThat(get(client, "/actuator/health").statusCode()).isEqualTo(200);
+            assertThat(get(client, "/actuator/prometheus").statusCode()).isEqualTo(404);
             var post = HttpRequest.newBuilder(uri("/api/v1/webhooks/alerts"))
                     .POST(HttpRequest.BodyPublishers.ofString("{}")).build();
             assertThat(client.send(post, HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(404);

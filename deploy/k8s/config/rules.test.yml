@@ -77,3 +77,30 @@ tests:
       - eval_time: 4m
         alertname: HighHttp5xx
         exp_alerts: []
+  - interval: 15s
+    input_series:
+      - series: 'up{job="investigator",instance="investigator:8083"}'
+        values: '1x3 0x12'
+      - series: 'investigator_queue_depth{state="queued"}'
+        values: '0x3 8x12'
+      - series: 'investigator_investigations_total{status="FAILED",provider="gemini-test"}'
+        values: '0 0 1 2 3 3 3 3'
+    alert_rule_test:
+      - eval_time: 30s
+        alertname: InvestigatorDown
+        exp_alerts: []
+      - eval_time: 2m30s
+        alertname: InvestigatorDown
+        exp_alerts:
+          - exp_labels: {job: investigator, instance: "investigator:8083", severity: critical, component: investigator}
+            exp_annotations: {summary: "Prometheus cannot scrape the investigator"}
+      - eval_time: 3m15s
+        alertname: InvestigationBacklog
+        exp_alerts:
+          - exp_labels: {state: queued, severity: warning, component: investigator}
+            exp_annotations: {summary: "More than five investigations waiting for a worker"}
+      - eval_time: 1m
+        alertname: InvestigationFailures
+        exp_alerts:
+          - exp_labels: {severity: warning, component: investigator}
+            exp_annotations: {summary: "Three or more investigations failed in ten minutes"}

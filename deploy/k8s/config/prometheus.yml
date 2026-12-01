@@ -15,6 +15,11 @@ scrape_configs:
     static_configs:
       - targets: ["collector:8889"]
 
+  - job_name: investigator
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["investigator:8083"]
+
   - job_name: kube-state-metrics
     static_configs:
       - targets: ["kube-state-metrics:8080"]
