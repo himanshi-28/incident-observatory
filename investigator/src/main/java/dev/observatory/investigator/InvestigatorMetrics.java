@@ -15,6 +15,24 @@ class InvestigatorMetrics {
 
     InvestigatorMetrics(MeterRegistry registry) {
         this.registry = registry;
+        // Publish counters at zero so Prometheus increase() also counts the first event.
+        counter("accepted");
+        counter("rejected");
+        Counter.builder("investigator.lease.lost").register(registry);
+    }
+
+    void registerProvider(String provider) {
+        for (Investigation.Status status : new Investigation.Status[] {Investigation.Status.COMPLETED,
+                Investigation.Status.INSUFFICIENT_EVIDENCE, Investigation.Status.FAILED}) {
+            outcomes(status, provider);
+        }
+    }
+
+    private Counter outcomes(Investigation.Status status, String provider) {
+        return Counter.builder("investigator.investigations")
+                .description("Investigations that reached a final state")
+                .tag("status", status.name()).tag("provider", provider)
+                .register(registry);
     }
 
     void alertsReceived(int accepted, int rejected) {
@@ -24,10 +42,7 @@ class InvestigatorMetrics {
 
     void investigationFinished(Investigation.Status status, String provider, Duration processing,
                                Duration alertToReport) {
-        Counter.builder("investigator.investigations")
-                .description("Investigations that reached a final state")
-                .tag("status", status.name()).tag("provider", provider)
-                .register(registry).increment();
+        outcomes(status, provider).increment();
         Timer.builder("investigator.investigation.duration")
                 .description("Time from claiming a job to saving its result")
                 .tag("status", status.name()).publishPercentileHistogram()

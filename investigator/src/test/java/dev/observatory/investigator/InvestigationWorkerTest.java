@@ -34,12 +34,12 @@ class InvestigationWorkerTest {
 
     @BeforeEach
     void setUp() {
+        when(provider.modelName()).thenReturn("test-model");
         worker = new InvestigationWorker(queue, incidents, telemetry, provider, new DefaultEvidenceReferencePolicy(),
                 json, new InvestigatorMetrics(registry), Clock.fixed(NOW, ZoneOffset.UTC));
         incident.id = job.incidentId();
         when(queue.claim()).thenReturn(Optional.of(job));
         when(incidents.findById(job.incidentId())).thenReturn(Optional.of(incident));
-        when(provider.modelName()).thenReturn("test-model");
         when(queue.finish(any(), any(), any(), any(), any())).thenReturn(true);
     }
 
@@ -112,7 +112,8 @@ class InvestigationWorkerTest {
         worker.poll();
 
         assertThat(registry.get("investigator.lease.lost").counter().count()).isEqualTo(1);
-        assertThat(registry.find("investigator.investigations").counter()).isNull();
+        assertThat(registry.find("investigator.investigations").counters())
+                .hasSize(3).allSatisfy(counter -> assertThat(counter.count()).isZero());
     }
 
     @Test
@@ -121,7 +122,8 @@ class InvestigationWorkerTest {
 
         worker.poll();
 
-        verifyNoInteractions(telemetry, provider);
+        verifyNoInteractions(telemetry);
+        verify(provider, never()).analyze(any(), any());
         verify(queue, never()).finish(any(), any(), any(), any(), any());
     }
 

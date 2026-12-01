@@ -44,6 +44,7 @@ class InvestigationWorker {
         this.json = json;
         this.metrics = metrics;
         this.clock = clock;
+        metrics.registerProvider(provider.modelName());
     }
 
     @Scheduled(fixedDelayString = "${investigator.poll-ms:3000}")
