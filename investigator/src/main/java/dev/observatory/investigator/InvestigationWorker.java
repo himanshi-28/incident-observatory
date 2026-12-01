@@ -89,7 +89,7 @@ class InvestigationWorker {
             return;
         }
         Instant now = clock.instant();
-        Duration alertToReport = incident == null || incident.startedAt == null
+        Duration alertToReport = !job.firstAttempt() || incident == null || incident.startedAt == null
                 ? null : Duration.between(incident.startedAt, now);
         metrics.investigationFinished(status, provider.modelName(), Duration.between(claimedAt, now), alertToReport);
         log.info("Investigation {} finished as {} in {} ms", job.id(), status,

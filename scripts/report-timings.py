@@ -27,11 +27,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--port", type=int, default=8083)
     parser.add_argument("--limit", type=int, default=50)
+    parser.add_argument("--since", help="only incidents that started at or after this ISO-8601 time")
     args = parser.parse_args()
     base = f"http://127.0.0.1:{args.port}"
 
     rows, seconds = [], []
+    since = parse(args.since) if args.since else None
     for incident in get(base, f"?size={min(args.limit, 100)}")["items"]:
+        if since and parse(incident["startedAt"]) < since:
+            continue
         runs = get(base, f"/{incident['id']}/investigations?size=100")["items"]
         finished = sorted((run for run in runs if run["status"] in FINISHED and run["completedAt"]),
                           key=lambda run: run["completedAt"])

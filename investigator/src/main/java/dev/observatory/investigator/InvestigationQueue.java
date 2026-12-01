@@ -47,11 +47,13 @@ class InvestigationQueue {
                 )
                 UPDATE investigation j SET status = 'PROCESSING', lease_id = :leaseId,
                   lease_until = now() + interval '2 minutes', claim_count = claim_count + 1
-                FROM next_job WHERE j.id = next_job.id RETURNING j.id, j.incident_id
+                FROM next_job WHERE j.id = next_job.id
+                RETURNING j.id, j.incident_id, NOT EXISTS (SELECT 1 FROM investigation p
+                  WHERE p.incident_id = j.incident_id AND p.created_at < j.created_at) AS first_attempt
                 """)
                 .param("leaseId", leaseId)
                 .query((rs, row) -> new Job(rs.getObject("id", UUID.class),
-                        rs.getObject("incident_id", UUID.class), leaseId))
+                        rs.getObject("incident_id", UUID.class), leaseId, rs.getBoolean("first_attempt")))
                 .optional();
     }
 
@@ -66,5 +68,6 @@ class InvestigationQueue {
                 .update() == 1;
     }
 
-    record Job(UUID id, UUID incidentId, UUID lease) {}
+    /** {@code firstAttempt} is false for manual re-runs, which are left out of alert-to-report timing. */
+    record Job(UUID id, UUID incidentId, UUID lease, boolean firstAttempt) {}
 }

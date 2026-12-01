@@ -122,6 +122,7 @@ class PostgresStateTest {
         var second = queue.claim().orElseThrow();
 
         assertThat(second.id()).isEqualTo(first.id());
+        assertThat(first.firstAttempt()).isTrue();
         assertThat(queue.finish(first, Investigation.Status.FAILED, "mock", null, "expired")).isFalse();
         assertThat(queue.finish(second, Investigation.Status.COMPLETED, "mock", "{\"summary\":\"Test\"}", null)).isTrue();
         assertThat(investigations.findById(id).orElseThrow().report).contains("Test");

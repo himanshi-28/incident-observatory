@@ -49,8 +49,9 @@ class InvestigatorMetrics {
                 .register(registry).record(processing);
         if (alertToReport != null && status != Investigation.Status.FAILED && !alertToReport.isNegative()) {
             Timer.builder("investigator.alert.to.report")
-                    .description("Time from the alert's start in Prometheus to a saved report")
+                    .description("Time from the alert firing to the first saved report for the incident")
                     .publishPercentileHistogram()
+                    .minimumExpectedValue(Duration.ofSeconds(1)).maximumExpectedValue(Duration.ofMinutes(10))
                     .register(registry).record(alertToReport);
         }
     }

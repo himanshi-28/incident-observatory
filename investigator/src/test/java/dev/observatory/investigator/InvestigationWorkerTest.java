@@ -27,7 +27,7 @@ class InvestigationWorkerTest {
     private final AnalysisProvider provider = mock(AnalysisProvider.class);
     private final SimpleMeterRegistry registry = new SimpleMeterRegistry();
     private final JsonMapper json = new JsonMapper();
-    private final InvestigationQueue.Job job = new InvestigationQueue.Job(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
+    private final InvestigationQueue.Job job = new InvestigationQueue.Job(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), true);
     private final Incident incident = GeminiAnalysisProviderTest.incident();
 
     private InvestigationWorker worker;
@@ -60,6 +60,19 @@ class InvestigationWorkerTest {
         var alertToReport = registry.get("investigator.alert.to.report").timer();
         assertThat(alertToReport.count()).isEqualTo(1);
         assertThat(alertToReport.totalTime(java.util.concurrent.TimeUnit.SECONDS)).isEqualTo(42);
+    }
+
+    @Test
+    void manualReRunIsLeftOutOfAlertToReportTiming() {
+        var rerun = new InvestigationQueue.Job(UUID.randomUUID(), job.incidentId(), UUID.randomUUID(), false);
+        when(queue.claim()).thenReturn(Optional.of(rerun));
+        givenTelemetry();
+
+        worker.poll();
+
+        assertThat(registry.get("investigator.investigations").tag("status", "INSUFFICIENT_EVIDENCE").counter().count())
+                .isEqualTo(1);
+        assertThat(registry.find("investigator.alert.to.report").timer()).isNull();
     }
 
     @Test
