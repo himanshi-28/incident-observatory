@@ -127,6 +127,25 @@ class PostgresStateTest {
         assertThat(investigations.findById(id).orElseThrow().report).contains("Test");
     }
 
+    @Test
+    void concurrentWorkersClaimDifferentJobs() throws Exception {
+        jdbc.sql("UPDATE investigation SET status = 'FAILED' WHERE status IN ('QUEUED','PROCESSING')").update();
+        var start = Instant.parse("2026-08-15T16:00:00Z");
+        for (int i = 0; i < 4; i++) {
+            var episode = new AlertEvent("cc1111111111111" + i, "HighHttp5xx", "payment-service", null,
+                    AlertEvent.Severity.CRITICAL, start.plusSeconds(i), null, false);
+            queue.enqueue(episodes.insertEpisode(episode).orElseThrow());
+        }
+        try (var executor = Executors.newFixedThreadPool(4)) {
+            var claims = new java.util.ArrayList<java.util.concurrent.Future<java.util.Optional<InvestigationQueue.Job>>>();
+            for (int i = 0; i < 4; i++) claims.add(executor.submit(queue::claim));
+            var ids = new java.util.HashSet<UUID>();
+            for (var claim : claims) ids.add(claim.get(10, TimeUnit.SECONDS).orElseThrow().id());
+            assertThat(ids).hasSize(4);
+        }
+        assertThat(queue.claim()).isEmpty();
+    }
+
     private void deliver(String status, String fingerprint, Instant start, Instant end) {
         var labels = Map.of("alertname", "HighHttp5xx", "service_name", "payment-service", "severity", "critical");
         alerts.accept(new AlertController.Webhook(
