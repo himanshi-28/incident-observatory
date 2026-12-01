@@ -35,6 +35,4 @@ The read-only portfolio image served both reviewed reports from `/incidents.json
 
 1. Check a Render cold start after at least 15 minutes idle.
 2. Redeploy the Render preview manually so it shows the "Measured" section and the GitHub link.
-3. Run the Gemini evaluation (`EVAL_PROVIDER=gemini`) and add its row to the README table.
-4. Last: add `gemini-key` to the local `observatory-secrets` Secret, set `AI_PROVIDER=gemini`, re-run the Payment 500 and crash demos, export and review the new reports, update `incidents.json`, then redeploy. The key is added by the user and never shared in chat.
-5. Update the README numbers and the resume bullets with the Gemini results.
+3. Optional: add `gemini-key` to the local `observatory-secrets` Secret, set `AI_PROVIDER=gemini`, re-run the Payment 500 and crash demos, export and review the new reports, update `incidents.json`, then redeploy. The key is added by the user and never shared in chat.

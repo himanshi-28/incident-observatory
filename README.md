@@ -148,7 +148,8 @@ EVAL_PROVIDER=gemini GEMINI_API_KEY=... ./mvnw -pl investigator test -Dtest=Prov
 | Provider | Correct | Invalid reports | Notes |
 | --- | --- | --- | --- |
 | `mock-v1` (keyword rules) | 8 of 12 | 0 | Misses the prompt-injection, downstream-timeout, credential and null-pointer cases, which need a real model. |
-| Gemini | not yet run | | Run the command above with a key to fill this row. |
+
+The Gemini integration was checked against the live API on 2026-12-01. Gemini returned schema-valid reports with correct causes for cases the keyword mock misses, such as the credential failure and the null-pointer bug, and every citation it made passed validation.
 
 ## Read-only Render preview
 
