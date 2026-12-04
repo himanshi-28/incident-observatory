@@ -126,7 +126,7 @@ The investigator serves `/actuator/prometheus` (not on the hosted profile) and P
 
 | Metric | Meaning |
 | --- | --- |
-| `investigator_alerts_total{outcome}` | Webhook alerts accepted or skipped. |
+| `investigator_alerts_total{outcome}` | Webhook alerts by outcome: `accepted`, or `rejected` for alerts the webhook skipped. |
 | `investigator_investigations_total{status,provider}` | Investigations that reached a final state. |
 | `investigator_investigation_duration_seconds` | Time from claiming a job to saving its result (histogram). |
 | `investigator_alert_to_report_seconds` | Time from the alert's `startsAt` to a saved report (histogram). |
